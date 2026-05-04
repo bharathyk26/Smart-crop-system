@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+        <div class="hero-badge">🇮🇳 Made for Indian Farmers</div>
+        <h1 class="hero-title">Smart Crop<br><span class="gradient-text">Advisory System</span></h1>
+        <p class="hero-subtitle">ಕೃಷಿ ಸಹಾಯಕ ವ್ಯವಸ್ಥೆ — AI-powered farming decisions for Karnataka farmers</p>
+        <div class="hero-buttons">
+            <a href="{{ url_for('prediction.predict_profit') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-chart-line"></i> Predict Profit
+            </a>
+            <a href="{{ url_for('recommendation.recommend_crop') }}" class="btn btn-outline btn-lg">
+                <i class="fas fa-seedling"></i> Get Recommendations
+            </a>
+        </div>
+    </div>
+    <div class="hero-image">
+        <div class="hero-card floating">
+            <div class="hero-card-icon">🌱</div>
+            <div class="hero-card-text">
+                <strong>Best Crop Today</strong>
+                <span>Ragi for Black Soil</span>
+            </div>
+        </div>
+        <div class="hero-stats">
+            <div class="stat-bubble">
+                <span class="stat-num">15+</span>
+                <span class="stat-label">Crops</span>
+            </div>
+            <div class="stat-bubble">
+                <span class="stat-num">AI</span>
+                <span class="stat-label">Powered</span>
+            </div>
+            <div class="stat-bubble">
+                <span class="stat-num">ಕನ್ನಡ</span>
+                <span class="stat-label">Support</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Grid -->
+<section class="features-section">
+    <div class="section-header">
+        <h2>What Can I Do For You?</h2>
+        <p>ನಾನು ನಿಮಗೆ ಏನು ಮಾಡಬಲ್ಲೆ?</p>
+    </div>
+    <div class="features-grid">
+        <a href="{{ url_for('prediction.predict_profit') }}" class="feature-card card-green">
+            <div class="feature-icon">💰</div>
+            <h3>Profit Prediction</h3>
+            <p class="kn-text">ಲಾಭ ಮುನ್ಸೂಚನೆ</p>
+            <p>Estimate your crop profit based on land size, soil type, and market prices using ML models.</p>
+            <span class="feature-arrow">→</span>
+        </a>
+
+        <a href="{{ url_for('recommendation.recommend_crop') }}" class="feature-card card-blue">
+            <div class="feature-icon">🌾</div>
+            <h3>Crop Recommendation</h3>
+            <p class="kn-text">ಬೆಳೆ ಶಿಫಾರಸು</p>
+            <p>Get the best crop for your soil nutrients, rainfall, and temperature conditions.</p>
+            <span class="feature-arrow">→</span>
+        </a>
+
+        <a href="{{ url_for('weather.weather') }}" class="feature-card card-sky">
+            <div class="feature-icon">🌦️</div>
+            <h3>Weather Advisory</h3>
+            <p class="kn-text">ಹವಾಮಾನ ಸಲಹೆ</p>
+            <p>Live weather data and 5-day forecast with cultivation advice for your location.</p>
+            <span class="feature-arrow">→</span>
+        </a>
+
+        <a href="{{ url_for('disease.disease_detection') }}" class="feature-card card-red">
+            <div class="feature-icon">🔬</div>
+            <h3>Disease Detection</h3>
+            <p class="kn-text">ರೋಗ ಪತ್ತೆ</p>
+            <p>Upload a photo of your crop and our AI will detect diseases and suggest treatment.</p>
+            <span class="feature-arrow">→</span>
+        </a>
+
+        <a href="{{ url_for('farmer.farmer_list') }}" class="feature-card card-yellow">
+            <div class="feature-icon">👨‍🌾</div>
+            <h3>Farmer Profiles</h3>
+            <p class="kn-text">ರೈತ ಮಾಹಿತಿ</p>
+            <p>Store land details, soil data, crop history, and track your farming journey.</p>
+            <span class="feature-arrow">→</span>
+        </a>
+
+        <a href="{{ url_for('translation.translate') }}" class="feature-card card-purple">
+            <div class="feature-icon">🗣️</div>
+            <h3>Kannada Translation</h3>
+            <p class="kn-text">ಕನ್ನಡ ಅನುವಾದ</p>
+            <p>Translate agricultural terms and advice from English to Kannada instantly.</p>
+            <span class="feature-arrow">→</span>
+        </a>
+    </div>
+</section>
+
+<!-- How to Use -->
+<section class="steps-section">
+    <div class="section-header">
+        <h2>How It Works</h2>
+        <p>ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ</p>
+    </div>
+    <div class="steps-grid">
+        <div class="step-item">
+            <div class="step-number">01</div>
+            <div class="step-icon">📝</div>
+            <h3>Enter Your Details</h3>
+            <p>Input your land size, soil type, and location</p>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-item">
+            <div class="step-number">02</div>
+            <div class="step-icon">🤖</div>
+            <h3>AI Analysis</h3>
+            <p>Machine Learning models analyze your data</p>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-item">
+            <div class="step-number">03</div>
+            <div class="step-icon">📊</div>
+            <h3>Get Results</h3>
+            <p>Receive profit predictions and crop recommendations</p>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-item">
+            <div class="step-number">04</div>
+            <div class="step-icon">🚜</div>
+            <h3>Start Farming!</h3>
+            <p>Follow advice and maximize your crop yield</p>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Info Banner -->
+<section class="info-banner">
+    <div class="banner-item">
+        <span class="banner-icon">🌱</span>
+        <div>
+            <strong>Kharif Season</strong>
+            <p>June – November</p>
+        </div>
+    </div>
+    <div class="banner-divider"></div>
+    <div class="banner-item">
+        <span class="banner-icon">🌾</span>
+        <div>
+            <strong>Rabi Season</strong>
+            <p>November – April</p>
+        </div>
+    </div>
+    <div class="banner-divider"></div>
+    <div class="banner-item">
+        <span class="banner-icon">📞</span>
+        <div>
+            <strong>Kisan Helpline</strong>
+            <p>1800-180-1551</p>
+        </div>
+    </div>
+    <div class="banner-divider"></div>
+    <div class="banner-item">
+        <span class="banner-icon">🏛️</span>
+        <div>
+            <strong>Karnataka Agri Dept</strong>
+            <p>www.raitamitra.kar.nic.in</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

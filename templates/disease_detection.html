@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Disease Detection{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-microscope"></i> Crop Disease Detection</h1>
+    <p class="subtitle">ರೋಗ ಪತ್ತೆ — Upload a photo to detect crop diseases using AI</p>
+</div>
+
+<div class="two-col-layout">
+    <!-- Upload Form -->
+    <div class="card form-card">
+        <h2 class="card-title"><i class="fas fa-camera"></i> Upload Crop Image</h2>
+
+        <form method="POST" action="{{ url_for('disease.disease_detection') }}"
+              enctype="multipart/form-data" id="diseaseForm">
+
+            <!-- Image Upload Area -->
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('imageInput').click()">
+                <div class="upload-placeholder" id="uploadPlaceholder">
+                    <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                    <p><strong>Click to upload or drag & drop</strong></p>
+                    <p class="upload-hint">JPG, PNG, JPEG (max 16MB)</p>
+                    <p class="upload-hint">Take a clear photo of the affected leaf or plant</p>
+                </div>
+                <img id="imagePreview" class="image-preview" style="display:none;" alt="Preview">
+                <input type="file" id="imageInput" name="image" accept="image/*"
+                       required style="display:none" onchange="previewImage(this)">
+            </div>
+
+            <div class="form-row mt-3">
+                <div class="form-group">
+                    <label><i class="fas fa-seedling"></i> Crop Type</label>
+                    <select name="crop_name" class="form-control">
+                        <option value="Unknown">Not Sure</option>
+                        {% for crop in crops %}
+                        <option value="{{ crop }}">{{ crop }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-user"></i> Farmer ID (Optional)</label>
+                    <input type="number" name="farmer_id" class="form-control"
+                           placeholder="Enter farmer ID to save record">
+                </div>
+            </div>
+
+            <div class="photo-tips">
+                <h4>📸 Photo Tips for Better Results:</h4>
+                <ul>
+                    <li>Take photo in natural daylight</li>
+                    <li>Focus on the affected leaf/area</li>
+                    <li>Make sure image is clear, not blurry</li>
+                    <li>Include the diseased spots clearly</li>
+                </ul>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-full btn-lg" id="detectBtn">
+                <i class="fas fa-search-plus"></i> Detect Disease / ರೋಗ ಪತ್ತೆ ಮಾಡಿ
+            </button>
+        </form>
+    </div>
+
+    <!-- Results -->
+    <div class="results-panel">
+        {% if result %}
+        <div class="disease-result-card {% if result.is_healthy %}result-healthy{% else %}result-diseased{% endif %}">
+            {% if result.get('demo') %}
+            <div class="demo-notice">⚠️ Demo result — Train the CNN model for real detection</div>
+            {% endif %}
+
+            <div class="disease-result-header">
+                <span class="disease-icon">
+                    {% if result.is_healthy %}✅{% else %}🔴{% endif %}
+                </span>
+                <div>
+                    <h2>
+                        {% if result.is_healthy %}
+                            Crop is Healthy! 🎉
+                        {% else %}
+                            Disease Detected!
+                        {% endif %}
+                    </h2>
+                    <p class="disease-name">{{ result.disease.replace('___', ' → ').replace('_', ' ') }}</p>
+                    <p class="kn-text">{{ result.disease_kannada }}</p>
+                </div>
+            </div>
+
+            <!-- Confidence -->
+            <div class="confidence-section">
+                <div class="confidence-label">
+                    <span>AI Confidence</span>
+                    <span><strong>{{ result.confidence }}%</strong></span>
+                </div>
+                <div class="confidence-bar-full">
+                    <div class="confidence-fill-full"
+                         style="width:{{ result.confidence }}%;
+                                background: {% if result.confidence > 80 %}#2ecc71{% elif result.confidence > 60 %}#f39c12{% else %}#e74c3c{% endif %}">
+                    </div>
+                </div>
+            </div>
+
+            {% if result.image_filename %}
+            <div class="analyzed-image">
+                <img src="{{ url_for('static', filename='uploads/' + result.image_filename) }}"
+                     alt="Analyzed crop">
+                <p class="img-caption">Analyzed: {{ result.crop_analyzed }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Treatment -->
+            {% if not result.is_healthy %}
+            <div class="treatment-section">
+                <h3><i class="fas fa-prescription-bottle-alt"></i> Recommended Treatment</h3>
+                <p>{{ result.treatment }}</p>
+            </div>
+
+            <div class="prevention-section">
+                <h3><i class="fas fa-shield-alt"></i> Prevention Measures</h3>
+                <p>{{ result.prevention }}</p>
+            </div>
+            {% else %}
+            <div class="healthy-advice">
+                <h3>✅ Keep Up the Good Work!</h3>
+                <p>{{ result.treatment }}</p>
+                <p class="mt-2">{{ result.prevention }}</p>
+            </div>
+            {% endif %}
+
+            <div class="disease-footer-note">
+                <i class="fas fa-info-circle"></i>
+                For confirmation, consult your local <strong>Agriculture Extension Officer</strong>
+                or nearest <strong>Krishi Vigyan Kendra (KVK)</strong>.
+            </div>
+        </div>
+
+        {% else %}
+        <!-- Supported diseases info -->
+        <div class="placeholder-card">
+            <div class="placeholder-icon">🔬</div>
+            <h3>Disease Detection Ready</h3>
+            <p>Upload a photo of your crop leaf to detect diseases.</p>
+            <div class="supported-diseases">
+                <h4>🦠 Detectable Diseases:</h4>
+                <div class="disease-tags">
+                    {% for d in ['Apple Scab', 'Black Rot', 'Early Blight', 'Late Blight',
+                                  'Common Rust', 'Leaf Mold', 'Spider Mites', 'Healthy Plants'] %}
+                    <span class="disease-tag">{{ d }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="supported-crops mt-3">
+                <h4>🌿 Supported Crops:</h4>
+                <div class="crop-tags">
+                    {% for crop in crops[:8] %}
+                    <span class="crop-tag">{{ crop }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function previewImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('imagePreview');
+            const placeholder = document.getElementById('uploadPlaceholder');
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            placeholder.style.display = 'none';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// Drag and drop
+const uploadArea = document.getElementById('uploadArea');
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.classList.add('drag-over');
+});
+uploadArea.addEventListener('dragleave', () => {
+    uploadArea.classList.remove('drag-over');
+});
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+        document.getElementById('imageInput').files = e.dataTransfer.files;
+        previewImage(document.getElementById('imageInput'));
+    }
+});
+
+document.getElementById('diseaseForm').addEventListener('submit', function() {
+    const btn = document.getElementById('detectBtn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing Image...';
+    btn.disabled = true;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}English to Kannada Translation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-language"></i> English → Kannada Translation</h1>
+    <p class="subtitle">ಕನ್ನಡ ಅನುವಾದ — Translate agricultural terms instantly</p>
+</div>
+
+<div class="two-col-layout">
+    <div class="card form-card">
+        <h2 class="card-title">Translate Text</h2>
+        <form method="POST" action="{{ url_for('translation.translate') }}">
+            <div class="form-group">
+                <label>English Text</label>
+                <textarea name="text" class="form-control" rows="5"
+                          placeholder="Enter English text here...&#10;Example: The best crop for black soil is cotton">{{ original or '' }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">
+                <i class="fas fa-exchange-alt"></i> Translate to Kannada
+            </button>
+        </form>
+
+        {% if translated %}
+        <div class="translation-result">
+            <div class="translation-box">
+                <div class="trans-header">
+                    <span class="lang-badge">English</span>
+                    <span>{{ original }}</span>
+                </div>
+                <div class="trans-arrow">↓</div>
+                <div class="trans-header">
+                    <span class="lang-badge kannada-badge">ಕನ್ನಡ</span>
+                    <span class="kannada-text">{{ translated }}</span>
+                </div>
+            </div>
+            <button class="btn btn-outline btn-sm mt-2" onclick="copyText('{{ translated }}')">
+                <i class="fas fa-copy"></i> Copy Kannada
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Dictionary -->
+    <div class="card">
+        <h2 class="card-title"><i class="fas fa-book"></i> Agricultural Dictionary</h2>
+        <div class="dict-search">
+            <input type="text" id="dictSearch" class="form-control"
+                   placeholder="Search word..." oninput="filterDict()">
+        </div>
+        <div class="dict-table-wrapper">
+            <table class="data-table" id="dictTable">
+                <thead>
+                    <tr><th>English</th><th>ಕನ್ನಡ</th></tr>
+                </thead>
+                <tbody>
+                    {% for en, kn in dictionary.items() %}
+                    <tr class="dict-row">
+                        <td>{{ en.title() }}</td>
+                        <td class="kannada-text">{{ kn }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Phrase Translator -->
+<div class="card mt-4">
+    <h2 class="card-title"><i class="fas fa-comments"></i> Common Farming Phrases</h2>
+    <div class="phrases-grid">
+        {% set phrases = [
+            ('Good soil for farming', 'ಕೃಷಿಗೆ ಒಳ್ಳೆಯ ಮಣ್ಣು'),
+            ('Today rainfall is high', 'ಇಂದು ಮಳೆ ಹೆಚ್ಚಾಗಿದೆ'),
+            ('Cotton is a cash crop', 'ಹತ್ತಿ ನಗದು ಬೆಳೆ'),
+            ('Apply fertilizer weekly', 'ಪ್ರತಿ ವಾರ ಗೊಬ್ಬರ ಹಾಕಿ'),
+            ('Harvest season is October', 'ಕೊಯ್ಲು ಸಮಯ ಅಕ್ಟೋಬರ್'),
+            ('Check soil moisture daily', 'ಪ್ರತಿದಿನ ಮಣ್ಣಿನ ತೇವ ಪರೀಕ್ಷಿಸಿ'),
+        ] %}
+        {% for en, kn in phrases %}
+        <div class="phrase-card">
+            <p class="phrase-en">{{ en }}</p>
+            <p class="phrase-kn kannada-text">{{ kn }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterDict() {
+    const search = document.getElementById('dictSearch').value.toLowerCase();
+    document.querySelectorAll('.dict-row').forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(search) ? '' : 'none';
+    });
+}
+
+function copyText(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        alert('Copied: ' + text);
+    });
+}
+</script>
+{% endblock %}

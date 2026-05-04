@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% block title %}Farmer Profiles{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-users"></i> Farmer Management</h1>
+    <p class="subtitle">ರೈತ ಮಾಹಿತಿ — Manage farmer profiles, land & crop history</p>
+</div>
+
+{% if view == 'list' %}
+<!-- Farmer List -->
+<div class="action-bar">
+    <a href="{{ url_for('farmer.register_farmer') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Register New Farmer
+    </a>
+</div>
+
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+{% if farmers %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th><th>Name</th><th>Phone</th>
+                    <th>Village</th><th>District</th><th>Land (Acres)</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in farmers %}
+                <tr>
+                    <td>#{{ f.id }}</td>
+                    <td><strong>{{ f.name }}</strong></td>
+                    <td>{{ f.phone }}</td>
+                    <td>{{ f.village or '-' }}</td>
+                    <td>{{ f.district or '-' }}</td>
+                    <td>{{ f.total_land_acres or 0 }} acres</td>
+                    <td>
+                        <a href="{{ url_for('farmer.farmer_detail', farmer_id=f.id) }}"
+                           class="btn btn-sm btn-outline">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="placeholder-card">
+    <div class="placeholder-icon">👨‍🌾</div>
+    <h3>No Farmers Registered Yet</h3>
+    <p>Register the first farmer to start tracking crop history and profit.</p>
+    <a href="{{ url_for('farmer.register_farmer') }}" class="btn btn-primary mt-3">
+        Register First Farmer
+    </a>
+</div>
+{% endif %}
+
+{% elif view == 'register' %}
+<!-- Register Form -->
+<div class="card form-card mx-auto" style="max-width:700px;">
+    <h2 class="card-title"><i class="fas fa-user-plus"></i> Register New Farmer</h2>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+    <form method="POST" action="{{ url_for('farmer.register_farmer') }}">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" name="name" class="form-control" required placeholder="Raju Kumar">
+            </div>
+            <div class="form-group">
+                <label>Phone Number *</label>
+                <input type="tel" name="phone" class="form-control" required
+                       pattern="[0-9]{10}" placeholder="9876543210">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Email (Optional)</label>
+                <input type="email" name="email" class="form-control" placeholder="farmer@example.com">
+            </div>
+            <div class="form-group">
+                <label>Total Land (Acres)</label>
+                <input type="number" name="total_land_acres" class="form-control"
+                       step="0.1" min="0" value="2" placeholder="5.5">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Village</label>
+                <input type="text" name="village" class="form-control" placeholder="Doddaballapur">
+            </div>
+            <div class="form-group">
+                <label>District</label>
+                <select name="district" class="form-control">
+                    {% for d in ['Bengaluru Rural','Bengaluru Urban','Mysuru','Tumkur','Hassan',
+                                  'Mandya','Chamrajanagar','Kolar','Chikkaballapur','Ramanagara',
+                                  'Davanagere','Chitradurga','Shivamogga','Chikmagalur','Belagavi',
+                                  'Vijayapura','Bagalkot','Gadag','Dharwad','Haveri','Uttara Kannada',
+                                  'Kalaburagi','Bidar','Raichur','Yadgiri','Koppal','Bellary','Other'] %}
+                    <option>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">
+            <i class="fas fa-save"></i> Register Farmer
+        </button>
+        <a href="{{ url_for('farmer.farmer_list') }}" class="btn btn-outline btn-full mt-2">Cancel</a>
+    </form>
+</div>
+
+{% elif view == 'detail' and farmer %}
+<!-- Farmer Detail -->
+<div class="farmer-detail-header">
+    <div class="farmer-avatar">{{ farmer.name[0].upper() }}</div>
+    <div class="farmer-info">
+        <h2>{{ farmer.name }}</h2>
+        <p><i class="fas fa-phone"></i> {{ farmer.phone }}
+           {% if farmer.email %} | <i class="fas fa-envelope"></i> {{ farmer.email }}{% endif %}</p>
+        <p><i class="fas fa-map-marker-alt"></i>
+           {{ farmer.village or '' }}{% if farmer.village and farmer.district %}, {% endif %}{{ farmer.district or '' }}, {{ farmer.state }}</p>
+        <p><i class="fas fa-expand-arrows-alt"></i> Total Land: {{ farmer.total_land_acres or 0 }} acres</p>
+    </div>
+    <div class="farmer-stats">
+        <div class="f-stat">
+            <span class="f-stat-val text-green">₹{{ "{:,.0f}".format(total_profit) }}</span>
+            <span class="f-stat-lbl">Total Profit</span>
+        </div>
+        <div class="f-stat">
+            <span class="f-stat-val">{{ "{:,.0f}".format(total_yield) }} kg</span>
+            <span class="f-stat-lbl">Total Yield</span>
+        </div>
+        <div class="f-stat">
+            <span class="f-stat-val">{{ crop_history|length }}</span>
+            <span class="f-stat-lbl">Crops Grown</span>
+        </div>
+    </div>
+</div>
+
+<div class="tabs-container">
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('cropHistory')">📋 Crop History</button>
+        <button class="tab" onclick="showTab('addCrop')">➕ Add Crop</button>
+        <button class="tab" onclick="showTab('landDetails')">🗺️ Land Details</button>
+        <button class="tab" onclick="showTab('addLand')">➕ Add Land</button>
+    </div>
+
+    <div id="cropHistory" class="tab-content active">
+        {% if crop_history %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Crop</th><th>Season</th><th>Area</th><th>Yield (kg)</th>
+                        <th>Revenue</th><th>Cost</th><th>Profit/Loss</th></tr>
+                </thead>
+                <tbody>
+                    {% for c in crop_history %}
+                    <tr>
+                        <td><strong>{{ c.crop_name }}</strong></td>
+                        <td>{{ c.season }}</td>
+                        <td>{{ c.area_acres }} ac</td>
+                        <td>{{ "{:,}".format(c.yield_kg|int) }}</td>
+                        <td>₹{{ "{:,}".format(c.total_revenue|int) }}</td>
+                        <td>₹{{ "{:,}".format(c.total_cost|int) }}</td>
+                        <td class="{{ 'text-green' if c.net_profit > 0 else 'text-red' }}">
+                            ₹{{ "{:,}".format(c.net_profit|int) }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-msg">No crop history yet. Add your first crop record!</p>
+        {% endif %}
+    </div>
+
+    <div id="addCrop" class="tab-content">
+        <form method="POST" action="{{ url_for('farmer.add_crop_history', farmer_id=farmer.id) }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Crop Name</label>
+                    <input type="text" name="crop_name" class="form-control" required placeholder="Rice">
+                </div>
+                <div class="form-group">
+                    <label>Season</label>
+                    <select name="season" class="form-control">
+                        <option>Kharif</option><option>Rabi</option><option>Zaid</option><option>Annual</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Area (Acres)</label>
+                    <input type="number" name="area_acres" class="form-control" step="0.1" min="0.1" value="1">
+                </div>
+                <div class="form-group">
+                    <label>Total Yield (kg)</label>
+                    <input type="number" name="yield_kg" class="form-control" step="1" min="0" value="0">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Selling Price (₹/kg)</label>
+                    <input type="number" name="selling_price_per_kg" class="form-control" step="0.1" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Total Cost (₹)</label>
+                    <input type="number" name="total_cost" class="form-control" step="1" min="0" value="0">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Sowing Date</label>
+                    <input type="date" name="sowing_date" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Harvest Date</label>
+                    <input type="date" name="harvest_date" class="form-control">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Crop Record</button>
+        </form>
+    </div>
+
+    <div id="landDetails" class="tab-content">
+        {% if land_details %}
+        <div class="land-cards">
+            {% for land in land_details %}
+            <div class="land-card">
+                <h3>{{ land.land_name or 'Field '+loop.index|string }}</h3>
+                <div class="land-meta">
+                    <span>📐 {{ land.area_acres }} acres</span>
+                    <span>🏔️ {{ land.soil_type }}</span>
+                    <span>💧 {{ land.irrigation_type }}</span>
+                    <span>⚗️ pH {{ land.ph_level }}</span>
+                </div>
+                <div class="npk-display">
+                    <span class="npk-badge">N: {{ land.nitrogen }}</span>
+                    <span class="npk-badge">P: {{ land.phosphorus }}</span>
+                    <span class="npk-badge">K: {{ land.potassium }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-msg">No land details added yet.</p>
+        {% endif %}
+    </div>
+
+    <div id="addLand" class="tab-content">
+        <form method="POST" action="{{ url_for('farmer.add_land', farmer_id=farmer.id) }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Land Name</label>
+                    <input type="text" name="land_name" class="form-control" placeholder="North Field">
+                </div>
+                <div class="form-group">
+                    <label>Area (Acres)</label>
+                    <input type="number" name="area_acres" class="form-control" step="0.1" min="0.1" value="1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Soil Type</label>
+                    <select name="soil_type" class="form-control">
+                        {% for s in ['Sandy','Loamy','Clay','Silt','Black','Red','Alluvial'] %}
+                        <option>{{ s }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Irrigation</label>
+                    <select name="irrigation_type" class="form-control">
+                        {% for i in ['Rainfed','Canal','Borewell','Drip','Sprinkler'] %}
+                        <option>{{ i }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row three-col">
+                <div class="form-group">
+                    <label>Nitrogen (N)</label>
+                    <input type="number" name="nitrogen" class="form-control" value="80">
+                </div>
+                <div class="form-group">
+                    <label>Phosphorus (P)</label>
+                    <input type="number" name="phosphorus" class="form-control" value="40">
+                </div>
+                <div class="form-group">
+                    <label>Potassium (K)</label>
+                    <input type="number" name="potassium" class="form-control" value="40">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Soil pH: <span id="phDisp">6.5</span></label>
+                <input type="range" name="ph_level" class="form-range" min="4" max="9" step="0.1"
+                       value="6.5" oninput="document.getElementById('phDisp').textContent=parseFloat(this.value).toFixed(1)">
+            </div>
+            <button type="submit" class="btn btn-primary">Add Land</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+}
+</script>
+{% endblock %}

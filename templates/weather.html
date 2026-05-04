@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Weather Advisory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-cloud-sun"></i> Weather Advisory</h1>
+    <p class="subtitle">ಹವಾಮಾನ ಸಲಹೆ — Live weather & cultivation guidance</p>
+</div>
+
+<!-- City Search -->
+<div class="card search-card">
+    <form method="POST" action="{{ url_for('weather.weather') }}" class="search-form">
+        <input type="text" name="city" class="search-input"
+               placeholder="Enter city name (e.g. Bengaluru, Mysuru, Hubli)..."
+               value="{{ city or 'Bengaluru' }}">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-search"></i> Search
+        </button>
+    </form>
+    <div class="quick-cities">
+        <span>Quick:</span>
+        {% for c in ['Bengaluru', 'Mysuru', 'Hubli', 'Belagavi', 'Davangere', 'Tumkur'] %}
+        <a href="?city={{ c }}" class="city-tag {% if city == c %}active{% endif %}">{{ c }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+{% if error %}
+<div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> {{ error }}</div>
+{% endif %}
+
+{% if weather %}
+<!-- Weather Card -->
+<div class="weather-main-card">
+    {% if weather.get('demo') %}
+    <div class="demo-notice">⚠️ Demo data — Add OpenWeatherMap API key in .env for live data</div>
+    {% endif %}
+
+    <div class="weather-header">
+        <div class="weather-location">
+            <h2><i class="fas fa-map-marker-alt"></i> {{ weather.city }}, {{ weather.country }}</h2>
+            <p class="weather-time">Updated just now</p>
+        </div>
+        <div class="weather-icon-big">
+            <img src="https://openweathermap.org/img/wn/{{ weather.icon }}@2x.png"
+                 alt="{{ weather.description }}"
+                 onerror="this.src=''; this.style.display='none'; this.nextElementSibling.style.display='block'">
+            <span class="weather-emoji" style="display:none">🌤️</span>
+        </div>
+    </div>
+
+    <div class="weather-temp-section">
+        <div class="temp-main">
+            <span class="temp-value">{{ weather.temperature }}°C</span>
+            <span class="temp-feels">Feels like {{ weather.feels_like }}°C</span>
+        </div>
+        <div class="weather-desc">
+            <strong>{{ weather.description }}</strong>
+        </div>
+    </div>
+
+    <div class="weather-metrics">
+        <div class="w-metric">
+            <i class="fas fa-tint"></i>
+            <span class="w-val">{{ weather.humidity }}%</span>
+            <span class="w-lbl">Humidity</span>
+        </div>
+        <div class="w-metric">
+            <i class="fas fa-wind"></i>
+            <span class="w-val">{{ weather.wind_speed }} m/s</span>
+            <span class="w-lbl">Wind</span>
+        </div>
+        <div class="w-metric">
+            <i class="fas fa-eye"></i>
+            <span class="w-val">{{ weather.visibility }} km</span>
+            <span class="w-lbl">Visibility</span>
+        </div>
+        <div class="w-metric">
+            <i class="fas fa-compress-arrows-alt"></i>
+            <span class="w-val">{{ weather.pressure }} hPa</span>
+            <span class="w-lbl">Pressure</span>
+        </div>
+        <div class="w-metric">
+            <i class="fas fa-sunrise"></i>
+            <span class="w-val">{{ weather.sunrise }}</span>
+            <span class="w-lbl">Sunrise</span>
+        </div>
+        <div class="w-metric">
+            <i class="fas fa-sunset"></i>
+            <span class="w-val">{{ weather.sunset }}</span>
+            <span class="w-lbl">Sunset</span>
+        </div>
+    </div>
+
+    <!-- Cultivation Advice -->
+    <div class="cultivation-advice advice-{{ weather.suitability }}">
+        <div class="advice-header">
+            <span class="advice-icon">
+                {% if weather.suitability == 'high' %}✅{% elif weather.suitability == 'medium' %}⚠️{% else %}❌{% endif %}
+            </span>
+            <strong>
+                {% if weather.suitability == 'high' %}Excellent for Field Work
+                {% elif weather.suitability == 'medium' %}Moderate Conditions
+                {% else %}Avoid Field Operations{% endif %}
+            </strong>
+        </div>
+        <p>{{ weather.cultivation_advice }}</p>
+    </div>
+</div>
+
+<!-- 5-Day Forecast -->
+{% if forecast %}
+<div class="card mt-4">
+    <h2 class="card-title"><i class="fas fa-calendar-week"></i> 5-Day Forecast</h2>
+    <div class="forecast-grid">
+        {% for day in forecast %}
+        <div class="forecast-card">
+            <div class="forecast-day">{{ day.day[:3] }}</div>
+            <div class="forecast-date">{{ day.date }}</div>
+            <img src="https://openweathermap.org/img/wn/{{ day.icon }}.png"
+                 alt="{{ day.description }}"
+                 onerror="this.style.display='none'">
+            <div class="forecast-desc">{{ day.description }}</div>
+            <div class="forecast-temps">
+                <span class="temp-max">{{ day.temp_max }}°</span>
+                <span class="temp-min">{{ day.temp_min }}°</span>
+            </div>
+            <div class="forecast-meta">
+                <span><i class="fas fa-tint"></i> {{ day.humidity }}%</span>
+                {% if day.rainfall > 0 %}
+                <span class="rain-alert"><i class="fas fa-cloud-rain"></i> {{ day.rainfall }}mm</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Seasonal Crop Calendar -->
+<div class="card mt-4">
+    <h2 class="card-title"><i class="fas fa-calendar-alt"></i> Karnataka Crop Calendar</h2>
+    <div class="crop-calendar">
+        <div class="calendar-row header-row">
+            <div class="cal-crop">Crop</div>
+            {% for m in ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}
+            <div class="cal-month">{{ m }}</div>
+            {% endfor %}
+        </div>
+        {% set calendar_data = [
+            ('Rice',    [0,0,0,0,0,1,1,1,1,1,1,0]),
+            ('Ragi',    [0,0,0,0,0,1,1,1,1,1,0,0]),
+            ('Cotton',  [0,0,0,0,1,1,1,1,1,1,1,0]),
+            ('Wheat',   [0,0,1,1,0,0,0,0,0,0,1,1]),
+            ('Groundnut',[0,0,0,0,0,1,1,1,1,1,0,0]),
+            ('Tomato',  [1,1,1,0,0,0,0,0,0,1,1,1]),
+            ('Sunflower',[0,1,1,0,0,0,0,0,0,1,1,0]),
+        ] %}
+        {% for crop_name, months in calendar_data %}
+        <div class="calendar-row">
+            <div class="cal-crop">{{ crop_name }}</div>
+            {% for active in months %}
+            <div class="cal-month {% if active %}cal-active{% endif %}">
+                {% if active %}●{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+        <div class="calendar-legend">
+            <span class="legend-active">●</span> = Active growing season
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="placeholder-card">
+    <div class="placeholder-icon">🌤️</div>
+    <h3>Search for a city to see weather</h3>
+    <p>Enter your city name above to get live weather and cultivation advice.</p>
+</div>
+{% endif %}
+{% endblock %}

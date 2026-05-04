@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Profit Prediction{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chart-line"></i> Crop Profit Prediction</h1>
+    <p class="subtitle">ಬೆಳೆ ಲಾಭ ಮುನ್ಸೂಚನೆ — Enter your details to estimate profit</p>
+</div>
+
+<div class="two-col-layout">
+    <!-- Input Form -->
+    <div class="card form-card">
+        <h2 class="card-title"><i class="fas fa-edit"></i> Enter Farm Details</h2>
+        <form method="POST" action="{{ url_for('prediction.predict_profit') }}" id="profitForm">
+            <div class="form-group">
+                <label for="crop_name"><i class="fas fa-seedling"></i> Select Crop / ಬೆಳೆ ಆಯ್ಕೆ ಮಾಡಿ</label>
+                <select name="crop_name" id="crop_name" class="form-control" required onchange="updateCropInfo()">
+                    <option value="">-- Select Crop --</option>
+                    {% for crop in crops %}
+                    <option value="{{ crop }}" {% if result and result.crop_name.lower() == crop %}selected{% endif %}>
+                        {{ crop.title() }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="crop-info-banner" id="cropInfoBanner" style="display:none;">
+                <span id="cropInfoText"></span>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="land_size"><i class="fas fa-expand-arrows-alt"></i> Land Size (Acres)</label>
+                    <input type="number" name="land_size" id="land_size" class="form-control"
+                           step="0.1" min="0.1" max="1000"
+                           value="{{ result.land_size if result else '1' }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="soil_type"><i class="fas fa-layer-group"></i> Soil Type / ಮಣ್ಣಿನ ಪ್ರಕಾರ</label>
+                    <select name="soil_type" id="soil_type" class="form-control">
+                        {% for soil in ['Sandy','Loamy','Clay','Silt','Black','Red','Alluvial','Peaty','Chalky'] %}
+                        <option value="{{ soil }}" {% if result and result.soil_type == soil %}selected{% endif %}>
+                            {{ soil }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="rainfall"><i class="fas fa-cloud-rain"></i> Annual Rainfall (mm): <span id="rainfallVal">800</span> mm</label>
+                <input type="range" name="rainfall" id="rainfall" class="form-range"
+                       min="100" max="3000" step="50"
+                       value="{{ result.rainfall if result else '800' }}"
+                       oninput="document.getElementById('rainfallVal').textContent=this.value">
+            </div>
+
+            <div class="nutrients-section">
+                <h3><i class="fas fa-flask"></i> Soil Nutrients (NPK)</h3>
+                <div class="form-row three-col">
+                    <div class="form-group">
+                        <label>Nitrogen (N) kg/ha</label>
+                        <input type="number" name="nitrogen" class="form-control"
+                               min="0" max="200" value="80" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Phosphorus (P) kg/ha</label>
+                        <input type="number" name="phosphorus" class="form-control"
+                               min="0" max="200" value="40" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Potassium (K) kg/ha</label>
+                        <input type="number" name="potassium" class="form-control"
+                               min="0" max="200" value="40" step="1">
+                    </div>
+                </div>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-full btn-lg" id="predictBtn">
+                <i class="fas fa-calculator"></i> Calculate Profit / ಲಾಭ ಲೆಕ್ಕ ಹಾಕಿ
+            </button>
+        </form>
+    </div>
+
+    <!-- Results -->
+    <div class="results-panel">
+        {% if result %}
+        <div class="result-card {% if result.status == 'profit' %}result-profit{% else %}result-loss{% endif %}">
+            <div class="result-header">
+                <span class="result-status-icon">
+                    {% if result.status == 'profit' %}✅{% else %}⚠️{% endif %}
+                </span>
+                <div>
+                    <h2>{{ result.crop_name }} — {{ result.land_size }} Acres</h2>
+                    <p class="result-status-msg">{{ result.status_message }}</p>
+                </div>
+            </div>
+
+            <div class="result-metrics">
+                <div class="metric-card">
+                    <span class="metric-icon">🌾</span>
+                    <span class="metric-value">{{ "{:,.0f}".format(result.total_yield_kg) }} kg</span>
+                    <span class="metric-label">Expected Yield</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-icon">💵</span>
+                    <span class="metric-value">₹{{ "{:,.0f}".format(result.total_revenue) }}</span>
+                    <span class="metric-label">Total Revenue</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-icon">💸</span>
+                    <span class="metric-value">₹{{ "{:,.0f}".format(result.total_cost) }}</span>
+                    <span class="metric-label">Total Cost</span>
+                </div>
+                <div class="metric-card highlight">
+                    <span class="metric-icon">{% if result.status == 'profit' %}💰{% else %}📉{% endif %}</span>
+                    <span class="metric-value {% if result.status == 'profit' %}text-green{% else %}text-red{% endif %}">
+                        ₹{{ "{:,.0f}".format(result.net_profit) }}
+                    </span>
+                    <span class="metric-label">Net Profit</span>
+                </div>
+            </div>
+
+            <div class="result-extra">
+                <div class="extra-item">
+                    <span>Profit per Acre:</span>
+                    <strong>₹{{ "{:,.0f}".format(result.profit_per_acre) }}</strong>
+                </div>
+                <div class="extra-item">
+                    <span>ROI:</span>
+                    <strong class="{% if result.roi_percent > 0 %}text-green{% else %}text-red{% endif %}">
+                        {{ result.roi_percent }}%
+                    </strong>
+                </div>
+                <div class="extra-item">
+                    <span>Market Price:</span>
+                    <strong>₹{{ result.price_per_kg }}/kg</strong>
+                </div>
+            </div>
+
+            <!-- Harvest Info -->
+            {% if result.harvest_info %}
+            <div class="harvest-info-box">
+                <h3><i class="fas fa-calendar-alt"></i> Harvesting Schedule</h3>
+                <div class="harvest-grid">
+                    <div class="harvest-item">
+                        <i class="fas fa-clock"></i>
+                        <span><strong>Duration:</strong> {{ result.harvest_info.days }} days</span>
+                    </div>
+                    <div class="harvest-item">
+                        <i class="fas fa-sun"></i>
+                        <span><strong>Season:</strong> {{ result.harvest_info.season }}</span>
+                    </div>
+                    <div class="harvest-item">
+                        <i class="fas fa-seedling"></i>
+                        <span><strong>Sow:</strong> {{ result.harvest_info.sow }}</span>
+                    </div>
+                    <div class="harvest-item">
+                        <i class="fas fa-tractor"></i>
+                        <span><strong>Harvest:</strong> {{ result.harvest_info.harvest }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% else %}
+        <!-- Placeholder -->
+        <div class="placeholder-card">
+            <div class="placeholder-icon">📊</div>
+            <h3>Your Results Will Appear Here</h3>
+            <p>Fill in the form and click "Calculate Profit" to see your estimated crop profit, yield, and revenue.</p>
+            <div class="placeholder-tips">
+                <h4>💡 Tips:</h4>
+                <ul>
+                    <li>Get soil test done at your nearest Krishi Vigyan Kendra</li>
+                    <li>Check local mandi prices for accurate market rates</li>
+                    <li>Consider irrigation costs in your calculation</li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Crop Comparison Table -->
+<div class="card mt-4">
+    <h2 class="card-title"><i class="fas fa-table"></i> Crop Market Reference</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Crop</th>
+                    <th>Season</th>
+                    <th>Avg Yield (kg/acre)</th>
+                    <th>Market Price (₹/kg)</th>
+                    <th>Est. Revenue/acre</th>
+                    <th>Est. Cost/acre</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set crops_data = [
+                    ('Rice','Kharif',1800,20,15000),
+                    ('Wheat','Rabi',1500,22,12000),
+                    ('Maize','Kharif',2000,15,10000),
+                    ('Cotton','Kharif',800,55,20000),
+                    ('Ragi','Kharif',1200,22,8000),
+                    ('Groundnut','Kharif',1200,45,15000),
+                    ('Tomato','Rabi',8000,12,30000),
+                    ('Onion','Rabi',5000,15,20000)
+                ] %}
+                {% for crop, season, yield_kg, price, cost in crops_data %}
+                <tr>
+                    <td><strong>{{ crop }}</strong></td>
+                    <td><span class="badge badge-{{ 'green' if season == 'Kharif' else 'blue' }}">{{ season }}</span></td>
+                    <td>{{ "{:,}".format(yield_kg) }}</td>
+                    <td>₹{{ price }}</td>
+                    <td>₹{{ "{:,}".format(yield_kg * price) }}</td>
+                    <td>₹{{ "{:,}".format(cost) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const cropInfo = {
+    'rice': '🌾 Kharif crop | 150 days | Best in Clay/Loamy soil',
+    'wheat': '🌾 Rabi crop | 120 days | Best in Loamy soil',
+    'maize': '🌽 Kharif crop | 90 days | Good for Sandy Loam',
+    'cotton': '🌿 Kharif crop | 180 days | Best in Black soil',
+    'ragi': '🌾 Kharif crop | 120 days | Ideal for Red/Sandy soil — Karnataka staple',
+    'tomato': '🍅 Rabi crop | 90 days | High value, needs irrigation',
+    'sugarcane': '🍬 Annual | 365 days | High water requirement',
+    'groundnut': '🥜 Kharif | 120 days | Best in Sandy Loam',
+    'banana': '🍌 Annual | 300 days | High value, needs good water',
+};
+
+function updateCropInfo() {
+    const crop = document.getElementById('crop_name').value;
+    const banner = document.getElementById('cropInfoBanner');
+    const text = document.getElementById('cropInfoText');
+    if (crop && cropInfo[crop]) {
+        text.textContent = cropInfo[crop];
+        banner.style.display = 'block';
+    } else {
+        banner.style.display = 'none';
+    }
+}
+
+document.getElementById('profitForm').addEventListener('submit', function() {
+    const btn = document.getElementById('predictBtn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Calculating...';
+    btn.disabled = true;
+});
+</script>
+{% endblock %}

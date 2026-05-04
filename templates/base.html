@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Crop System{% endblock %} | ಕೃಷಿ ಸಹಾಯಕ</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="nav-icon">🌾</span>
+            <div>
+                <span class="brand-en">Smart Crop System</span>
+                <span class="brand-kn">ಸ್ಮಾರ್ಟ್ ಕೃಷಿ ವ್ಯವಸ್ಥೆ</span>
+            </div>
+        </div>
+        <button class="nav-toggle" onclick="toggleNav()" id="navToggle">☰</button>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">
+                <i class="fas fa-home"></i> Home</a></li>
+            <li><a href="{{ url_for('prediction.predict_profit') }}" class="{% if request.endpoint == 'prediction.predict_profit' %}active{% endif %}">
+                <i class="fas fa-chart-line"></i> Profit Predict</a></li>
+            <li><a href="{{ url_for('recommendation.recommend_crop') }}" class="{% if request.endpoint == 'recommendation.recommend_crop' %}active{% endif %}">
+                <i class="fas fa-seedling"></i> Recommend Crop</a></li>
+            <li><a href="{{ url_for('weather.weather') }}" class="{% if request.endpoint == 'weather.weather' %}active{% endif %}">
+                <i class="fas fa-cloud-sun"></i> Weather</a></li>
+            <li><a href="{{ url_for('disease.disease_detection') }}" class="{% if request.endpoint == 'disease.disease_detection' %}active{% endif %}">
+                <i class="fas fa-microscope"></i> Disease Detect</a></li>
+            <li><a href="{{ url_for('farmer.farmer_list') }}" class="{% if request.endpoint == 'farmer.farmer_list' %}active{% endif %}">
+                <i class="fas fa-users"></i> Farmers</a></li>
+            <li><a href="{{ url_for('translation.translate') }}" class="{% if request.endpoint == 'translation.translate' %}active{% endif %}">
+                <i class="fas fa-language"></i> Translate</a></li>
+        </ul>
+    </nav>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">
+                        {{ message }}
+                        <button onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <p>🌾 Smart Crop Profit Prediction & Advisory System | ಕೃಷಿ ಸಹಾಯಕ</p>
+            <p>Built for Karnataka Farmers | ಕರ್ನಾಟಕ ರೈತರಿಗಾಗಿ</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
